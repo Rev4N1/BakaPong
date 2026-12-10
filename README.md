@@ -33,7 +33,7 @@ Rooted kernel for the **Nothing Phone (2)** (Pong) on **LineageOS**, with [BakaS
 An OTA installs LineageOS's stock kernel into the other slot, so root is gone after the reboot. To keep it, flash BakaPong into that slot before rebooting:
 
 1. Install the update in **Settings → System → Updater**, but don't reboot yet.
-2. In BakaSU Manager, open **Install**, go to the AnyKernel3 page, tap **Install Anykernel3** and pick the BakaPong zip. In **Select Flash Slot**, choose the slot that is **not** preselected (the preselected one is the current slot). The flash log shows `Target slot:` so you can check.
+2. In BakaSU Manager, open **Install**, switch to the **Flash AnyKernel3** tab, tap **Flash AnyKernel3** and pick the BakaPong zip. In **Select Flash Slot**, choose the slot that is **not** preselected (the preselected one is the current slot). Don't use *Install to inactive slot (After OTA)* on the **LKM** tab: that is for LKM root, while BakaPong has root built into the kernel. The flash log shows `Target slot:` so you can check.
 3. Reboot.
 
 If you already rebooted without root, flash the zip from recovery instead. Only do this with a zip built from the same LineageOS version as the update (the `kernel_branch` input, currently `lineage-23.2`): after a major LineageOS upgrade, rebuild first.

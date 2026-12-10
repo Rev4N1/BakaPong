@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.6.0 - Keep root after OTA (Dec.10 2026)
+
+## New
+- Keep root after a LineageOS OTA: flash the zip to the inactive slot from the BakaSU Manager before rebooting (see the README). The flash log now prints the target slot
+
+## Changes
+- BakaSU `dca70ae` (latest `main`, version code 35307): busybox unzip fallback for AnyKernel3 flashing, keeps the SUSFS link, kernel cleanups
+- SUSFS v2.4.0 at `787b6b6` (latest `gki-android13-5.10`): fixes a cred leak in sucompat, symbol and SELinux hiding fixes
+- AmneziaWG v3.1.20261113-02 and Droidspaces-OSS `cdadb9e`: still the latest
+
 ## v1.5.0 - Android 17 (Nov.23 2026)
 
 ## Changes

@@ -24,6 +24,9 @@ PATCH_VBMETA_FLAG=auto;
 ## AnyKernel methods
 . tools/ak3-core.sh;
 
+# show the slot being flashed (the BakaSU Manager can pick the inactive one after an OTA)
+ui_print " " "Target slot: ${SLOT#_} ($BLOCK)";
+
 ## AnyKernel boot install
 split_boot;
 flash_boot;

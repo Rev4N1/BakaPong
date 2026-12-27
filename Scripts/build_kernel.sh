@@ -185,27 +185,3 @@ fi
 JOBS=$(( $(nproc) / 2 ))
 [ "${JOBS}" -lt 1 ] && JOBS=1
 make -j"${JOBS}" ${MAKE_ARGS} Image KCFLAGS="-Wno-error"
-
-IMAGE_PATH="out/arch/arm64/boot/Image"
-if [ ! -s "${IMAGE_PATH}" ]; then
-  echo "ERROR: kernel build did not produce ${IMAGE_PATH}" >&2
-  exit 1
-fi
-
-# Stock Nothing OS vendor modules need the global __stack_chk_guard symbol
-if [ "${REQUIRE_GLOBAL_STACK_GUARD:-false}" = "true" ]; then
-  if ! grep -Fqx "CONFIG_STACKPROTECTOR=y" out/.config; then
-    echo "ERROR: CONFIG_STACKPROTECTOR=y is required for stock module ABI" >&2
-    exit 1
-  fi
-  if grep -Fqx "CONFIG_STACKPROTECTOR_PER_TASK=y" out/.config; then
-    echo "ERROR: CONFIG_STACKPROTECTOR_PER_TASK=y drops __stack_chk_guard; stock modules will not load (use aosp-clang-r416183b)" >&2
-    exit 1
-  fi
-  SYMVERS="out/vmlinux.symvers"
-  [ -f "${SYMVERS}" ] || SYMVERS="out/Module.symvers"
-  if [ ! -f "${SYMVERS}" ] || ! grep -Fqw "__stack_chk_guard" "${SYMVERS}"; then
-    echo "ERROR: global __stack_chk_guard export not found" >&2
-    exit 1
-  fi
-fi

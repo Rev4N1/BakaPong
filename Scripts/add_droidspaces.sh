@@ -28,6 +28,8 @@ DS_RAW="https://raw.githubusercontent.com/ravindu644/Droidspaces-OSS/${DROIDSPAC
 # A file name from below-kernel-6.12/, nothing else
 [[ "$DROIDSPACES_SYSVIPC_PATCH" =~ ^[A-Za-z0-9._-]+\.patch$ ]] || { echo "Invalid droidspaces_sysvipc_patch: $DROIDSPACES_SYSVIPC_PATCH" >&2; exit 1; }
 
+# Resolve before cd: $0 is relative to the repo root
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 cd "$KERNEL_DIR"
 
 # Read MAJOR.MINOR from the kernel Makefile (KERNEL_VERSION has SUBLEVEL and
@@ -78,4 +80,44 @@ for f in "${ds_files[@]}"; do
     # long before packaging, and the runner's .rej collection still runs
     patch -p1 < "$tmp/$name"
 done
+
+# 5.10: give mqueue and devtmpfs anonymous device numbers above the boot-time
+# range, so the other pseudo filesystems keep their stock numbering once
+# Droidspaces turns these two on (patch from MiguVT/NP2_Kernel)
+if (( kmaj == 5 && kmin == 10 )); then
+    anon_patch="$SCRIPT_DIR/../patches/droidspaces/fix_anon_dev_order_5.10.patch"
+    if patch -p1 -R -f --dry-run -s < "$anon_patch" > /dev/null 2>&1; then
+        echo "fix_anon_dev_order_5.10.patch: already applied, skipping"
+    else
+        echo "Applying fix_anon_dev_order_5.10.patch"
+        patch -p1 < "$anon_patch"
+    fi
+    for src in ipc/mqueue.c drivers/base/devtmpfs.c; do
+        grep -q 'FS_ANON_DEV_HIGH' "$src" \
+            || { echo "Expected FS_ANON_DEV_HIGH in $src after the anon-dev patch" >&2; exit 1; }
+    done
+
+    # A filesystem the base config already enabled keeps its stock number
+    config_enables() {
+        local opt="$1" cfg f
+        for cfg in ${DEFCONFIG:-} ${DEFCONFIG_FRAGS:-}; do
+            case "$cfg" in
+                /*) f="${cfg#/}" ;;
+                *) if [ -f "arch/arm64/configs/$cfg" ]; then f="arch/arm64/configs/$cfg"; else f="$cfg"; fi ;;
+            esac
+            [ -f "$f" ] && grep -Fqx "$opt" "$f" && return 0
+        done
+        return 1
+    }
+    if config_enables 'CONFIG_POSIX_MQUEUE=y'; then
+        sed -i 's/FS_USERNS_MOUNT | FS_ANON_DEV_HIGH,/FS_USERNS_MOUNT,/' ipc/mqueue.c
+        ! grep -q 'FS_ANON_DEV_HIGH' ipc/mqueue.c \
+            || { echo "Could not undo FS_ANON_DEV_HIGH in ipc/mqueue.c" >&2; exit 1; }
+    fi
+    if config_enables 'CONFIG_DEVTMPFS=y'; then
+        sed -i '/^[[:space:]]*\.fs_flags = FS_ANON_DEV_HIGH,$/d' drivers/base/devtmpfs.c
+        ! grep -q 'FS_ANON_DEV_HIGH' drivers/base/devtmpfs.c \
+            || { echo "Could not undo FS_ANON_DEV_HIGH in drivers/base/devtmpfs.c" >&2; exit 1; }
+    fi
+fi
 echo "Droidspaces kABI patches applied"

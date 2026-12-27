@@ -56,11 +56,6 @@ on:
         required: false
         type: string
         default: "LineageOS"
-      toolchain:
-        description: "Compiler: system (Ubuntu clang) or aosp-clang-r416183b (needed for stock Nothing OS)"
-        required: false
-        type: string
-        default: "system"
       bakasu_ref:
         description: "BakaSU branch, tag or commit (empty = main)"
         required: false
@@ -135,10 +130,6 @@ on:
         required: false
         type: string
         default: "LineageOS"
-      toolchain:
-        required: false
-        type: string
-        default: "system"
       bakasu_ref:
         required: false
         type: string
@@ -177,9 +168,6 @@ jobs:
       CCACHE_DIR: /tmp/ccache_kernel
       CCACHE_MAXSIZE: 15G
       CCACHE_COMPRESS: 1
-      TOOLCHAIN: ${{ inputs.toolchain || 'system' }}
-      # Stock Nothing OS modules link against the global __stack_chk_guard
-      REQUIRE_GLOBAL_STACK_GUARD: ${{ (inputs.toolchain || 'system') == 'aosp-clang-r416183b' && 'true' || 'false' }}
       MAKE_ARGS: >-
         ARCH=arm64
         CROSS_COMPILE=aarch64-linux-gnu-
@@ -187,8 +175,7 @@ jobs:
         LLVM=1 LLVM_IAS=1
         LD=ld.lld HOSTLD=ld.lld
         CC=clang CXX=clang++
-        HOSTCC=${{ (inputs.toolchain || 'system') == 'aosp-clang-r416183b' && 'gcc' || 'clang' }}
-        HOSTCXX=${{ (inputs.toolchain || 'system') == 'aosp-clang-r416183b' && 'g++' || 'clang++' }}
+        HOSTCC=clang HOSTCXX=clang++
         O=out
 
     steps:
@@ -216,30 +203,6 @@ jobs:
           mkdir -p "$CCACHE_DIR"
           ccache -M "$CCACHE_MAXSIZE"
           ccache -z
-
-      - name: Setup AOSP clang toolchain
-        if: ${{ env.TOOLCHAIN != 'system' }}
-        run: |
-          set -euo pipefail
-          if [ "$TOOLCHAIN" != "aosp-clang-r416183b" ]; then
-            echo "ERROR: unsupported toolchain '$TOOLCHAIN' (allowed: system, aosp-clang-r416183b)" >&2
-            exit 1
-          fi
-          URL="https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/refs/tags/android-12.1.0_r27/clang-r416183b.tar.gz"
-          ARCHIVE=/tmp/aosp-clang-r416183b.tar.gz
-          TARGET=/opt/aosp-clang-r416183b
-          curl -fL --retry 3 --retry-delay 5 "$URL" -o "$ARCHIVE"
-          sudo rm -rf "$TARGET"
-          sudo mkdir -p "$TARGET"
-          sudo tar -xzf "$ARCHIVE" -C "$TARGET"
-          rm -f "$ARCHIVE"
-          # googlesource +archive tarballs change on every download, so check
-          # the extracted binaries instead of the tarball
-          printf '%s  %s\n' \
-            'b2ce016755bddbab76549895bca07b1dc8d14a3e315b8b3567097fef04eadae1' "$TARGET/bin/clang" \
-            '5c190576d99caae4d351993a8160c092e3fe07c469fbdf6f7e36a4a9ca7c2dc5' "$TARGET/bin/clang-12" \
-            '51dc9705420c136f583478ac08a3258cd970710296928b3bf24dc3ee2e6208e3' "$TARGET/bin/lld" | sha256sum -c -
-          "$TARGET/bin/clang" --version | head -n 1 | grep -q 'clang version 12.0.5'
 
       - name: Clone sources
         run: |
@@ -289,11 +252,14 @@ jobs:
           cp ../susfs4ksu/kernel_patches/fs/* ./fs/
           cp ../susfs4ksu/kernel_patches/include/linux/* ./include/linux/
           susfs_patch="../susfs4ksu/kernel_patches/50_add_susfs_in_${{ inputs.susfs_branch || 'gki-android13-5.10' }}.patch"
+          # 5.10.276+ (Lineage 24) moved code one SUSFS hunk depends on
+          python3 "$GITHUB_WORKSPACE/Scripts/susfs_compat.py" pre .
           if [ "${{ inputs.susfs_force }}" = "true" ]; then
             patch -p1 --force < "$susfs_patch" || echo "Continuing despite patch failure"
           else
             patch -p1 < "$susfs_patch"
           fi
+          python3 "$GITHUB_WORKSPACE/Scripts/susfs_compat.py" post .
 
       - name: Apply BBG patches
         if: ${{ inputs.bbg_support == true }}
@@ -338,10 +304,6 @@ jobs:
 
       - name: Build kernel
         run: |
-          if [ "$TOOLCHAIN" = "aosp-clang-r416183b" ]; then
-            export PATH="/opt/aosp-clang-r416183b/bin:$PATH"
-            clang --version | head -n 1
-          fi
           SUSFS_SUPPORT="${{ inputs.susfs_support }}" \
           BBG_SUPPORT="${{ inputs.bbg_support }}" \
           AMNEZIAWG_SUPPORT="${{ inputs.amneziawg_support }}" \

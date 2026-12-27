@@ -18,59 +18,86 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # kernel_type names the zip and artifacts, so each variant must differ
-          - name: LineageOS (base)
-            kernel_type: LineageOS
+          # kernel_type names the zip and artifacts, so each variant must differ.
+          # Lineage 24 (latest) gets the add-on variants; 23.2 and stock stay plain.
+          - name: LineageOS 23.2
+            kernel_type: LineageOS-23.2
             kernel_repo: https://github.com/LineageOS/android_kernel_nothing_sm8475.git
             kernel_branch: lineage-23.2
             kernel_defconfig: gki_defconfig
-            extra_configs: vendor/waipio_GKI.config vendor/nothing/waipio_GKI.config vendor/debugfs.config
+            extra_configs: 'vendor/waipio_GKI.config vendor/nothing/waipio_GKI.config vendor/debugfs.config'
             extra_patches_dir: ''
             susfs_support: true
+            susfs_branch: gki-android13-5.10
             bbg_support: false
             susfs_force: false
             amneziawg_support: false
             droidspaces_support: false
             droidspaces_resource_limits: false
-          - name: LineageOS + AmneziaWG
-            kernel_type: LineageOS-AWG
+            toolchain: system
+          - name: LineageOS 24
+            kernel_type: LineageOS-24
             kernel_repo: https://github.com/LineageOS/android_kernel_nothing_sm8475.git
-            kernel_branch: lineage-23.2
+            kernel_branch: lineage-24.0
             kernel_defconfig: gki_defconfig
-            extra_configs: vendor/waipio_GKI.config vendor/nothing/waipio_GKI.config vendor/debugfs.config
+            extra_configs: 'vendor/waipio_GKI.config vendor/nothing/waipio_GKI.config vendor/debugfs.config'
             extra_patches_dir: ''
             susfs_support: true
+            susfs_branch: gki-android13-5.10
+            bbg_support: false
+            susfs_force: false
+            amneziawg_support: false
+            droidspaces_support: false
+            droidspaces_resource_limits: false
+            toolchain: system
+          - name: LineageOS 24 + AmneziaWG
+            kernel_type: LineageOS-24-AWG
+            kernel_repo: https://github.com/LineageOS/android_kernel_nothing_sm8475.git
+            kernel_branch: lineage-24.0
+            kernel_defconfig: gki_defconfig
+            extra_configs: 'vendor/waipio_GKI.config vendor/nothing/waipio_GKI.config vendor/debugfs.config'
+            extra_patches_dir: ''
+            susfs_support: true
+            susfs_branch: gki-android13-5.10
             bbg_support: false
             susfs_force: false
             amneziawg_support: true
             droidspaces_support: false
             droidspaces_resource_limits: false
-          - name: LineageOS + Droidspaces
-            kernel_type: LineageOS-DS
+            toolchain: system
+          - name: LineageOS 24 + Droidspaces
+            kernel_type: LineageOS-24-DS
             kernel_repo: https://github.com/LineageOS/android_kernel_nothing_sm8475.git
-            kernel_branch: lineage-23.2
+            kernel_branch: lineage-24.0
             kernel_defconfig: gki_defconfig
-            extra_configs: vendor/waipio_GKI.config vendor/nothing/waipio_GKI.config vendor/debugfs.config
+            extra_configs: 'vendor/waipio_GKI.config vendor/nothing/waipio_GKI.config vendor/debugfs.config'
             extra_patches_dir: ''
             susfs_support: true
+            susfs_branch: gki-android13-5.10
             bbg_support: false
             susfs_force: false
             amneziawg_support: false
             droidspaces_support: true
             droidspaces_resource_limits: false
-          - name: LineageOS + AmneziaWG + Droidspaces
-            kernel_type: LineageOS-AWG-DS
-            kernel_repo: https://github.com/LineageOS/android_kernel_nothing_sm8475.git
-            kernel_branch: lineage-23.2
+            toolchain: system
+          # Stock Nothing OS: plain Android Common Kernel built with AOSP clang 12
+          # so the stock vendor modules' symbol versions still match
+          - name: Nothing OS (stock)
+            kernel_type: NothingOS
+            kernel_repo: https://android.googlesource.com/kernel/common
+            kernel_branch: android12-5.10-2026-04_r3
             kernel_defconfig: gki_defconfig
-            extra_configs: vendor/waipio_GKI.config vendor/nothing/waipio_GKI.config vendor/debugfs.config
+            extra_configs: ''
             extra_patches_dir: ''
             susfs_support: true
+            susfs_branch: gki-android12-5.10
             bbg_support: false
             susfs_force: false
-            amneziawg_support: true
-            droidspaces_support: true
+            amneziawg_support: false
+            droidspaces_support: false
             droidspaces_resource_limits: false
+            toolchain: aosp-clang-r416183b
+
     uses: ./.github/workflows/build.yml
     with:
       kernel_type: ${{ matrix.kernel_type }}
@@ -80,9 +107,11 @@ jobs:
       extra_configs: ${{ matrix.extra_configs }}
       extra_patches_dir: ${{ matrix.extra_patches_dir }}
       susfs_support: ${{ matrix.susfs_support }}
+      susfs_branch: ${{ matrix.susfs_branch }}
       bbg_support: ${{ matrix.bbg_support }}
       susfs_force: ${{ matrix.susfs_force }}
       amneziawg_support: ${{ matrix.amneziawg_support }}
       droidspaces_support: ${{ matrix.droidspaces_support }}
       droidspaces_resource_limits: ${{ matrix.droidspaces_resource_limits }}
+      toolchain: ${{ matrix.toolchain }}
       bakasu_ref: ${{ inputs.bakasu_ref }}

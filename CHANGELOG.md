@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.7.0 - LineageOS 24 (Dec.27 2026)
 
 ## New
 - LineageOS 24 (Android 17, kernel 5.10.276) builds: `BakaPong-LineageOS-24` (base), `-24-AWG` (AmneziaWG) and `-24-DS` (Droidspaces). LineageOS 23.2 keeps a base build, `BakaPong-LineageOS-23.2`. The `-AWG-DS` combo is no longer built
@@ -8,6 +8,7 @@
 
 ## Changes
 - BakaSU, AmneziaWG and Droidspaces-OSS now come from their latest stable release instead of `main` or a pinned commit; the run summary lists the versions used. Currently BakaSU v1.0.0, AmneziaWG v3.1.20261113-02 and Droidspaces-OSS v7.6.0
+- SUSFS v2.4.0 at `8773d30` (latest `gki-android13-5.10`): syncs with upstream KernelSU and updates the symbol list
 - Droidspaces on 5.10: mqueue and devtmpfs get anonymous device numbers above the boot-time range, so other pseudo filesystems keep their stock numbering (from [MiguVT/NP2_Kernel](https://github.com/MiguVT/NP2_Kernel))
 
 ## v1.6.0 - Keep root after OTA (Dec.10 2026)

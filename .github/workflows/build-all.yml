@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       bakasu_ref:
-        description: "BakaSU branch, tag or commit (empty = main)"
+        description: "BakaSU branch, tag or commit (empty = latest release)"
         required: false
         type: string
         default: ""

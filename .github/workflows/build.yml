@@ -65,7 +65,7 @@ on:
         description: "Build in AmneziaWG (the AmneziaWG app's kernel backend)"
         required: false
         type: boolean
-        default: true
+        default: false
       amneziawg_ref:
         description: "amneziawg-linux-kernel-module tag or commit (empty = latest version tag)"
         required: false
@@ -137,7 +137,7 @@ on:
       amneziawg_support:
         required: false
         type: boolean
-        default: true
+        default: false
       amneziawg_ref:
         required: false
         type: string
@@ -208,7 +208,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           IN_BAKASU: ${{ inputs.bakasu_ref }}
+          IN_AWG_ON: ${{ inputs.amneziawg_support }}
           IN_AWG: ${{ inputs.amneziawg_ref }}
+          IN_DS_ON: ${{ inputs.droidspaces_support }}
         run: |
           set -euo pipefail
           # Stable releases by default; an explicit *_ref input overrides.
@@ -218,24 +220,29 @@ jobs:
               | grep -E "${2:-.}" | head -n1
           }
           bakasu="${IN_BAKASU:-$(latest_release Baka-SU/BakaSU)}"
-          # AmneziaWG versions are tags (v3.1.YYYYMMDD[-NN]) without GitHub releases
-          awg="${IN_AWG:-$(git ls-remote --tags --refs https://github.com/amnezia-vpn/amneziawg-linux-kernel-module.git 'v*' \
-                 | sed 's#.*refs/tags/##' | sort -V | tail -n1)}"
-          # Droidspaces-OSS also publishes daily debian-container-* builds; only vX.Y.Z
-          droidspaces="$(latest_release ravindu644/Droidspaces-OSS '^v[0-9]+\.[0-9]+(\.[0-9]+)?$')"
-          for v in bakasu awg droidspaces; do
-            [ -n "${!v}" ] || { echo "ERROR: could not resolve the $v version" >&2; exit 1; }
-          done
+          [ -n "$bakasu" ] || { echo "ERROR: could not resolve the bakasu version" >&2; exit 1; }
           echo "BakaSU:      $bakasu"
-          echo "AmneziaWG:   $awg"
-          echo "Droidspaces: $droidspaces"
-          {
-            echo "BAKASU_REF=$bakasu"
-            echo "AMNEZIAWG_REF=$awg"
-            echo "DROIDSPACES_REF=$droidspaces"
-          } >> "$GITHUB_ENV"
-          printf '| Component | Version |\n|---|---|\n| BakaSU | %s |\n| AmneziaWG | %s |\n| Droidspaces-OSS | %s |\n' \
-            "$bakasu" "$awg" "$droidspaces" >> "$GITHUB_STEP_SUMMARY"
+          echo "BAKASU_REF=$bakasu" >> "$GITHUB_ENV"
+          printf '| Component | Version |\n|---|---|\n| BakaSU | %s |\n' "$bakasu" >> "$GITHUB_STEP_SUMMARY"
+
+          if [ "$IN_AWG_ON" = "true" ]; then
+            # AmneziaWG versions are tags (v3.1.YYYYMMDD[-NN]) without GitHub releases
+            awg="${IN_AWG:-$(git ls-remote --tags --refs https://github.com/amnezia-vpn/amneziawg-linux-kernel-module.git 'v*' \
+                   | sed 's#.*refs/tags/##' | sort -V | tail -n1)}"
+            [ -n "$awg" ] || { echo "ERROR: could not resolve the awg version" >&2; exit 1; }
+            echo "AmneziaWG:   $awg"
+            echo "AMNEZIAWG_REF=$awg" >> "$GITHUB_ENV"
+            printf '| AmneziaWG | %s |\n' "$awg" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+          if [ "$IN_DS_ON" = "true" ]; then
+            # Droidspaces-OSS also publishes daily debian-container-* builds; only vX.Y.Z
+            droidspaces="$(latest_release ravindu644/Droidspaces-OSS '^v[0-9]+\.[0-9]+(\.[0-9]+)?$')"
+            [ -n "$droidspaces" ] || { echo "ERROR: could not resolve the droidspaces version" >&2; exit 1; }
+            echo "Droidspaces: $droidspaces"
+            echo "DROIDSPACES_REF=$droidspaces" >> "$GITHUB_ENV"
+            printf '| Droidspaces-OSS | %s |\n' "$droidspaces" >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Clone sources
         run: |

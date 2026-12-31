@@ -19,7 +19,7 @@ jobs:
       matrix:
         include:
           # kernel_type names the zip and artifacts, so each variant must differ.
-          # Lineage 24 (latest) gets the add-on variants; 23.2 stays plain.
+          # Lineage 24 (latest) gets the Droidspaces variant; 23.2 stays plain.
           - name: LineageOS 23.2
             kernel_type: LineageOS-23.2
             kernel_repo: https://github.com/LineageOS/android_kernel_nothing_sm8475.git
@@ -46,20 +46,6 @@ jobs:
             bbg_support: false
             susfs_force: false
             amneziawg_support: false
-            droidspaces_support: false
-            droidspaces_resource_limits: false
-          - name: LineageOS 24 + AmneziaWG
-            kernel_type: LineageOS-24-AWG
-            kernel_repo: https://github.com/LineageOS/android_kernel_nothing_sm8475.git
-            kernel_branch: lineage-24.0
-            kernel_defconfig: gki_defconfig
-            extra_configs: 'vendor/waipio_GKI.config vendor/nothing/waipio_GKI.config vendor/debugfs.config'
-            extra_patches_dir: ''
-            susfs_support: true
-            susfs_branch: gki-android13-5.10
-            bbg_support: false
-            susfs_force: false
-            amneziawg_support: true
             droidspaces_support: false
             droidspaces_resource_limits: false
           - name: LineageOS 24 + Droidspaces
